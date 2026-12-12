@@ -29,6 +29,16 @@ python3 tools/validate_submission.py --task credit work/credit_submission.csv
 python3 tools/validate_submission.py --task fraud  work/fraud_submission.csv
 ```
 
+## Dashboard (optional demo)
+```
+pip install streamlit plotly
+streamlit run dashboard/app.py
+```
+Tabs: overview, fraud review queue (alert-budget slider, CSV export), credit risk bands, model drivers (feature
+importance), validation (credit local check + calibration) and the EDA plots. It runs on the committed scores and models
+alone; with `data/` present it adds amounts, merchants, products, exposure and recomputes the credit local check.
+Link to a tab with `?tab=Credit+risk`.
+
 ## Still to do
 - `handover/predict.py` is a placeholder: wire in the credit (v8) and fraud models.
 - Fraud model improvement.
