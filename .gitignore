@@ -31,3 +31,7 @@ work/artifacts/
 
 # Feature caches — rebuilt by the step scripts (fraud_features.parquet is over GitHub's 100 MB limit)
 work/*.parquet
+
+# New-portfolio data — never commit
+gulfbank_ds_new_portfolio/
+new_out/_work/
