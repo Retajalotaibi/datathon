@@ -1,8 +1,9 @@
 """Chart colours and Plotly styling.
 
 Colours come from the dataviz reference palette. The 5-step ordinal blue ramps for the credit bands were checked with
-validate_palette.js --ordinal (light and dark): all checks pass. Every chart has one series (slot 1) or the ordinal ramp,
-so no chart relies on telling categorical hues apart.
+validate_palette.js --ordinal (light and dark): all checks pass. Charts use slot 1 (blue) for the data, slot 2 (orange)
+for a fitted curve (KDE, regression line) and gray for reference lines. Slots 1+2 are the reference palette's validated
+opening pair; two-series charts also carry a legend and a direct label, so colour is never the only cue.
 """
 from __future__ import annotations
 
@@ -10,11 +11,11 @@ import plotly.graph_objects as go
 import streamlit as st
 
 LIGHT = {
-    "series": "#257de0", "ink": "#191919", "ink2": "#666666", "grid": "#e7e7e7", "axis": "#c2c2c2",
+    "series": "#257de0", "series2": "#f47230", "ink": "#191919", "ink2": "#666666", "grid": "#e7e7e7", "axis": "#c2c2c2",
     "ref": "#9c9c9c", "ramp": ["#84b9f3", "#519ced", "#257de0", "#1b64be", "#0f4a96"],
 }
 DARK = {
-    "series": "#338ced", "ink": "#efefef", "ink2": "#9c9c9c", "grid": "#303030", "axis": "#474747",
+    "series": "#338ced", "series2": "#e76624", "ink": "#efefef", "ink2": "#9c9c9c", "grid": "#303030", "axis": "#474747",
     "ref": "#666666", "ramp": ["#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac"],
 }
 FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif'
@@ -40,6 +41,14 @@ def style(fig: go.Figure, height: int = 320, x_title: str = "", y_title: str = "
     )
     fig.update_xaxes(**axis, title_text=x_title, showgrid=x_grid)
     fig.update_yaxes(**axis, title_text=y_title, showgrid=y_grid)
+    return fig
+
+
+def legend(fig: go.Figure) -> go.Figure:
+    c = colors()
+    fig.update_layout(showlegend=True, legend=dict(orientation="h", x=0, y=1.02, xanchor="left", yanchor="bottom",
+                                                   font=dict(color=c["ink2"]), bgcolor="rgba(0,0,0,0)"),
+                      margin=dict(t=40))
     return fig
 
 

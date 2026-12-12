@@ -112,6 +112,43 @@ def credit_details() -> pd.DataFrame | None:
     return out
 
 
+# ── Analysis frames: numeric columns for the QQ plots and regressions ────────────────────────────────────────────────
+# column -> (label, suggested transform). Transforms: "none", "log10" (needs > 0), "logit" (needs 0 < x < 1).
+CREDIT_VARS = {
+    "p_default": ("p_default at 2026-05-31 (submission)", "logit"),
+    "p_default_val": ("p_default at 2025-11-30 (local-check predictions)", "logit"),
+    "balance": ("balance at 2026-05-31 (KWD)", "log10"),
+    "principal_or_limit": ("principal or limit (KWD)", "log10"),
+    "dpd": ("days past due at 2026-05-31", "none"),
+    "expected_loss_kwd": ("expected loss (KWD)", "log10"),
+}
+FRAUD_VARS = {
+    "p_fraud": ("fraud score", "log10"),
+    "amount_kwd": ("amount (KWD)", "log10"),
+    "hour": ("hour of day", "none"),
+}
+
+
+@st.cache_data(show_spinner="Preparing the analysis data…")
+def credit_analysis() -> pd.DataFrame:
+    """One row per scored account: the submission score, the local-check score for the same account (when it was
+    alive at 2025-11-30) and, with data/, balance, DPD, limit and expected loss."""
+    base = credit_details() if data_dir() is not None else None
+    base = credit_scores() if base is None else base
+    val = pd.read_csv(WORK / "baseline_validation_credit.csv", dtype={"account_id": str})
+    out = base.merge(val.rename(columns={"p_default": "p_default_val"}), on="account_id", how="left")
+    return out[["account_id"] + [c for c in CREDIT_VARS if c in out.columns]]
+
+
+@st.cache_data(show_spinner="Preparing the analysis data…")
+def fraud_analysis() -> pd.DataFrame:
+    d = fraud_details() if data_dir() is not None else None
+    if d is None:
+        return fraud_scores()[["txn_id", "p_fraud"]]
+    d = d.assign(hour=d["ts"].dt.hour)
+    return d[["txn_id"] + [c for c in FRAUD_VARS if c in d.columns]]
+
+
 @st.cache_data(show_spinner="Running the credit local check… (first load only)")
 def credit_validation() -> dict | None:
     """Score work/baseline_validation_credit.csv (step 8's predictions for 2025-11-30) against what really happened."""

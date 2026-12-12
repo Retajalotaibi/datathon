@@ -35,7 +35,8 @@ pip install streamlit plotly
 streamlit run dashboard/app.py
 ```
 Tabs: overview, fraud review queue (alert-budget slider, CSV export), credit risk bands, model drivers (feature
-importance), validation (credit local check + calibration) and the EDA plots. It runs on the committed scores and models
+importance), analysis (normal QQ plots and least-squares regression with log10/logit transforms), validation (credit
+local check + calibration) and the EDA plots. The score histograms carry a KDE overlay. It runs on the committed scores and models
 alone; with `data/` present it adds amounts, merchants, products, exposure and recomputes the credit local check.
 Link to a tab with `?tab=Credit+risk`.
 
