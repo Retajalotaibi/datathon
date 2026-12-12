@@ -101,14 +101,25 @@ both["day"] = both["ts"].dt.floor("D")
 for key, name in ns3["RATE_KEYS"].items():
     new_tx[name] = ns3["target_rates"](both, key, label_cutoff)[both["_new"].to_numpy()]
 
+sys.path.insert(0, str(MAIN_WORK))
+from fraud_rules import tap_count_1h, MIN_TAPS, RULE_BASE, RULE_SPAN, AMT_CAP  # noqa: E402
+
+new_tx["tap_1h"] = tap_count_1h(new_tx)                 # on the full history (strict past), before taking test rows
 fm = pickle.load(open(MAIN_WORK / "fraud_model.pkl", "rb"))
 tids = S.read_id_list(NEW_DATA / "fraud_test_ids.csv", "fraud")
 ft = new_tx.set_index("txn_id").loc[tids]
 pf = fm["model"].predict_proba(ft[fm["features"]])[:, 1]
-score = pf * ft["amount_kwd"].to_numpy() if fm["ranking"] == "p_fraud x amount" else pf
-score = score / score.max()
+if fm["ranking"] == "p_fraud x amount":
+    v = pf * ft["amount_kwd"].to_numpy()
+    pf = v / (v + 1)                                     # row-wise map to [0, 1]; never rescale across the file
+fired = (ft["channel"].to_numpy() == "contactless") & (ft["tap_1h"].to_numpy() >= MIN_TAPS)
+amt = np.minimum(ft["amount_kwd"].to_numpy(dtype=float), AMT_CAP) / AMT_CAP
+score = np.clip(np.maximum(pf, np.where(fired, RULE_BASE + RULE_SPAN * amt, 0.0)), 0, 1)
 fraud = pd.DataFrame({"txn_id": tids, "p_fraud": np.round(score, 8)})
 fraud.to_csv(OUT / "fraud_submission.csv", index=False)
 S.read_submission_file(OUT / "fraud_submission.csv", "fraud", tids)
-print(f"  fraud: {len(fraud):,} transactions, mean p {pf.mean():.5f}, top-0.5% cut {np.quantile(pf, 0.995):.4f}")
+K = int(0.005 * len(score))
+top = np.argsort(-score, kind="stable")[:K]
+print(f"  fraud: {len(fraud):,} transactions, mean p {pf.mean():.5f} | burst rule fired on {fired.sum():,} "
+      f"| alerts K={K}: {fired[top].sum():,} from the rule, {K - fired[top].sum():,} from the model")
 print(f"\nWrote {OUT / 'credit_submission.csv'} and {OUT / 'fraud_submission.csv'}")

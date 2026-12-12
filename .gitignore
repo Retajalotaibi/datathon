@@ -35,3 +35,7 @@ work/*.parquet
 # New-portfolio data — never commit
 gulfbank_ds_new_portfolio/
 new_out/_work/
+
+# Handover label table (competition data) and checker scratch — never commit
+handover/work/*.parquet
+work/handover_check/
