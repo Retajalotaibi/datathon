@@ -28,3 +28,6 @@ work/artifacts/
 # Keep plots and submissions in git
 # work/eda_plots/ — tracked
 # work/*.csv — tracked
+
+# Feature caches — rebuilt by the step scripts (fraud_features.parquet is over GitHub's 100 MB limit)
+work/*.parquet
